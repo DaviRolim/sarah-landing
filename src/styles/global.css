@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+/* Design System - Sarah Filgueira Landing Page */
+:root {
+  /* Primary Colors - Main brand colors */
+  --color-primary: 0 0 0;           /* Black - Primary brand color */
+  --color-on-primary: 255 255 255;  /* White - Text on primary */
+  
+  /* Secondary Colors - Supporting colors */
+  --color-secondary: 75 85 99;      /* Gray-600 - Secondary elements */
+  --color-on-secondary: 255 255 255; /* White - Text on secondary */
+  
+  /* Surface Colors - Background surfaces */
+  --color-surface: 0 0 0;           /* Black - Main surface */
+  --color-surface-variant: 31 41 55; /* Gray-800 - Card surfaces */
+  --color-surface-container: 55 65 81; /* Gray-700 - Container surfaces */
+  --color-on-surface: 255 255 255;  /* White - Text on surface */
+  --color-on-surface-variant: 209 213 219; /* Gray-300 - Secondary text */
+  --color-on-surface-muted: 156 163 175;   /* Gray-400 - Muted text */
+  
+  /* Accent Colors */
+  --color-accent: 255 255 255;      /* White - CTA buttons */
+  --color-on-accent: 0 0 0;         /* Black - Text on accent */
+  
+  /* Interactive States */
+  --color-hover: 243 244 246;       /* Gray-100 - Hover states */
+  --color-focus: 229 231 235;       /* Gray-200 - Focus states */
+  
+  /* Border Colors */
+  --color-border: 255 255 255;      /* White - Borders */
+  --color-border-subtle: 156 163 175; /* Gray-400 - Subtle borders */
+}
+
+/* Light Mode (when dark class is applied) */
+.dark {
+  /* Primary Colors */
+  --color-primary: 255 255 255;     /* White - Primary in light mode */
+  --color-on-primary: 0 0 0;        /* Black - Text on primary */
+  
+  /* Secondary Colors */
+  --color-secondary: 209 213 219;   /* Gray-300 - Secondary elements */
+  --color-on-secondary: 0 0 0;      /* Black - Text on secondary */
+  
+  /* Surface Colors */
+  --color-surface: 255 255 255;     /* White - Main surface */
+  --color-surface-variant: 243 244 246; /* Gray-100 - Card surfaces */
+  --color-surface-container: 229 231 235; /* Gray-200 - Container surfaces */
+  --color-on-surface: 0 0 0;        /* Black - Text on surface */
+  --color-on-surface-variant: 75 85 99;   /* Gray-600 - Secondary text */
+  --color-on-surface-muted: 107 114 128;  /* Gray-500 - Muted text */
+  
+  /* Accent Colors */
+  --color-accent: 0 0 0;             /* Black - CTA buttons */
+  --color-on-accent: 255 255 255;    /* White - Text on accent */
+  
+  /* Interactive States */
+  --color-hover: 31 41 55;           /* Gray-800 - Hover states */
+  --color-focus: 55 65 81;           /* Gray-700 - Focus states */
+  
+  /* Border Colors */
+  --color-border: 0 0 0;             /* Black - Borders */
+  --color-border-subtle: 107 114 128; /* Gray-500 - Subtle borders */
+}
+
+/* Design System Utility Classes */
+.bg-primary { background-color: rgb(var(--color-primary)); }
+.bg-secondary { background-color: rgb(var(--color-secondary)); }
+.bg-surface { background-color: rgb(var(--color-surface)); }
+.bg-surface-variant { background-color: rgb(var(--color-surface-variant)); }
+.bg-surface-container { background-color: rgb(var(--color-surface-container)); }
+.bg-accent { background-color: rgb(var(--color-accent)); }
+
+.text-on-primary { color: rgb(var(--color-on-primary)); }
+.text-on-secondary { color: rgb(var(--color-on-secondary)); }
+.text-on-surface { color: rgb(var(--color-on-surface)); }
+.text-on-surface-variant { color: rgb(var(--color-on-surface-variant)); }
+.text-on-surface-muted { color: rgb(var(--color-on-surface-muted)); }
+.text-on-accent { color: rgb(var(--color-on-accent)); }
+
+.bg-on-surface { background-color: rgb(var(--color-on-surface)); }
+.bg-on-primary { background-color: rgb(var(--color-on-primary)); }
+.bg-on-accent { background-color: rgb(var(--color-on-accent)); }
+
+.border-primary { border-color: rgb(var(--color-border)); }
+.border-subtle { border-color: rgb(var(--color-border-subtle)); }
+
+.hover-primary:hover { background-color: rgb(var(--color-hover)); }
+.hover-focus:hover { background-color: rgb(var(--color-focus)); }
+
+/* Transition classes for smooth theme changes */
+.transition-theme {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}

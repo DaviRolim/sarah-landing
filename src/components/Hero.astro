@@ -1,0 +1,38 @@
+---
+---
+
+<section class="min-h-screen bg-surface text-on-surface flex flex-col justify-center items-center relative pt-20 transition-theme">
+  <!-- Main Typography -->
+  <div class="text-center">
+    <h1 class="text-6xl md:text-8xl lg:text-9xl font-bold tracking-wider leading-none">
+      <div class="mb-4">SARAH</div>
+      <div>FILGUEIRA</div>
+    </h1>
+  </div>
+
+  <!-- Footer elements -->
+  <div class="absolute bottom-8 left-0 right-0 flex justify-between items-center px-6 max-w-7xl mx-auto w-full">
+    <div class="text-sm text-on-surface-muted">
+      © 2025
+    </div>
+    <div class="text-sm text-on-surface-muted" id="current-time">
+      07:31
+    </div>
+  </div>
+</section>
+
+<script>
+  function updateTime() {
+    const now = new Date();
+    const hours = now.getHours().toString().padStart(2, '0');
+    const minutes = now.getMinutes().toString().padStart(2, '0');
+    const timeElement = document.getElementById('current-time');
+    if (timeElement) {
+      timeElement.textContent = `${hours}:${minutes}`;
+    }
+  }
+
+  // Update time immediately and then every minute
+  updateTime();
+  setInterval(updateTime, 60000);
+</script>
