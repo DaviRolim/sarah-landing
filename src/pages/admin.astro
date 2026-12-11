@@ -1,0 +1,210 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+
+const btn =
+  'bg-accent text-on-accent px-6 py-3 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme';
+const btnOutline =
+  'border border-subtle text-on-surface px-6 py-3 rounded-full font-semibold text-sm tracking-wide uppercase transition-theme';
+---
+
+<Layout noindex>
+  <Header showActions={false} />
+
+  <main class="bg-surface text-on-surface min-h-screen pt-28 pb-24 px-6 transition-theme">
+    <div class="max-w-4xl mx-auto">
+      <p class="text-sm tracking-[0.3em] uppercase text-on-surface-muted mb-4">Admin</p>
+      <h1 class="text-5xl lg:text-7xl font-bold tracking-tight mb-12">RESPOSTAS</h1>
+
+      <!-- Estados -->
+      <p id="state-loading" class="text-on-surface-variant">Carregando…</p>
+
+      <div id="state-unconfigured" class="hidden text-on-surface-variant max-w-xl leading-relaxed">
+        O Firebase ainda não está configurado. Preencha as variáveis <code>PUBLIC_FIREBASE_*</code> no
+        arquivo <code>.env</code> (local) ou em Settings → Environment Variables (Vercel).
+      </div>
+
+      <div id="state-login" class="hidden">
+        <p class="text-on-surface-variant mb-8">Entre com a sua conta Google para ver as respostas.</p>
+        <button id="login" type="button" class={btn}>ENTRAR COM GOOGLE</button>
+        <p id="login-error" class="hidden text-sm text-red-400 mt-4"></p>
+      </div>
+
+      <div id="state-denied" class="hidden">
+        <p class="text-on-surface-variant mb-8">
+          A conta <strong id="denied-email" class="text-on-surface"></strong> não tem acesso a esta página.
+        </p>
+        <button type="button" class={`logout ${btnOutline}`}>SAIR</button>
+      </div>
+
+      <!-- Lista -->
+      <div id="state-list" class="hidden">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+          <p class="text-on-surface-muted text-sm">
+            <span id="user-email"></span> · <span id="count"></span>
+          </p>
+          <div class="flex gap-3">
+            <button id="refresh" type="button" class={btnOutline}>ATUALIZAR</button>
+            <button type="button" class={`logout ${btnOutline}`}>SAIR</button>
+          </div>
+        </div>
+        <p id="list-empty" class="hidden text-on-surface-variant">Nenhuma resposta recebida ainda.</p>
+        <p id="list-error" class="hidden text-red-400"></p>
+        <ul id="list" class="divide-y divide-[rgb(var(--color-border-subtle))] border-t border-b border-subtle"></ul>
+      </div>
+
+      <!-- Detalhe -->
+      <div id="state-detail" class="hidden">
+        <button id="back" type="button" class={`${btnOutline} mb-10`}>← VOLTAR</button>
+        <h2 id="detail-client" class="text-3xl lg:text-5xl font-bold tracking-tight uppercase"></h2>
+        <p id="detail-date" class="text-on-surface-muted mt-2 mb-8"></p>
+        <div class="flex flex-wrap gap-3 mb-12">
+          <button id="copy" type="button" class={btn}>COPIAR</button>
+          <button id="download" type="button" class={btnOutline}>BAIXAR .TXT</button>
+        </div>
+        <dl id="detail-answers" class="space-y-10"></dl>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { adminEmails, getFirebaseApp, isFirebaseConfigured, ONBOARDINGS_COLLECTION, type OnboardingAnswer } from '../lib/firebase';
+
+  type Submission = { id: string; slug: string; client: string; answers: OnboardingAnswer[]; date: Date | null };
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const states = ['loading', 'unconfigured', 'login', 'denied', 'list', 'detail'];
+  const show = (name: string) => states.forEach((s) => $(`state-${s}`).classList.toggle('hidden', s !== name));
+
+  const formatDate = (d: Date | null) =>
+    d ? d.toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : 'Data indisponível';
+
+  const toText = (s: Submission) =>
+    `Onboarding — ${s.client}\n${formatDate(s.date)}\n\n` +
+    s.answers.map((a) => `${a.label}\n${a.value || '—'}`).join('\n\n');
+
+  const slugify = (s: string) =>
+    s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+  async function main() {
+    if (!isFirebaseConfigured) return show('unconfigured');
+
+    const app = getFirebaseApp();
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } = await import('firebase/auth');
+    const { getFirestore, collection, getDocs, orderBy, query } = await import('firebase/firestore');
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let current: Submission | null = null;
+
+    $('login').addEventListener('click', async () => {
+      $('login-error').classList.add('hidden');
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        console.error(err);
+        $('login-error').textContent = 'Não foi possível entrar. Tente novamente.';
+        $('login-error').classList.remove('hidden');
+      }
+    });
+    document.querySelectorAll('.logout').forEach((b) => b.addEventListener('click', () => signOut(auth)));
+
+    const openDetail = (s: Submission) => {
+      current = s;
+      $('detail-client').textContent = s.client;
+      $('detail-date').textContent = formatDate(s.date);
+      const dl = $('detail-answers');
+      dl.replaceChildren();
+      s.answers.forEach((a) => {
+        const wrap = document.createElement('div');
+        const dt = document.createElement('dt');
+        dt.className = 'text-lg font-semibold mb-2';
+        dt.textContent = a.label;
+        const dd = document.createElement('dd');
+        dd.className = 'text-on-surface-variant whitespace-pre-wrap leading-relaxed';
+        dd.textContent = a.value || '—';
+        wrap.append(dt, dd);
+        dl.append(wrap);
+      });
+      $('copy').textContent = 'COPIAR';
+      show('detail');
+      window.scrollTo({ top: 0 });
+    };
+
+    $('back').addEventListener('click', () => show('list'));
+    $('copy').addEventListener('click', async () => {
+      if (!current) return;
+      await navigator.clipboard.writeText(toText(current));
+      $('copy').textContent = 'COPIADO!';
+    });
+    $('download').addEventListener('click', () => {
+      if (!current) return;
+      const blob = new Blob([toText(current)], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `onboarding-${slugify(current.client)}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    const loadList = async () => {
+      const list = $('list');
+      list.replaceChildren();
+      $('list-error').classList.add('hidden');
+      $('list-empty').classList.add('hidden');
+      $('count').textContent = 'carregando…';
+      try {
+        const snap = await getDocs(query(collection(db, ONBOARDINGS_COLLECTION), orderBy('createdAt', 'desc')));
+        const items: Submission[] = snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            slug: String(data.slug ?? ''),
+            client: String(data.client ?? 'Sem nome'),
+            answers: Array.isArray(data.answers) ? data.answers : [],
+            date: data.createdAt?.toDate?.() ?? null,
+          };
+        });
+        $('count').textContent = `${items.length} resposta${items.length === 1 ? '' : 's'}`;
+        $('list-empty').classList.toggle('hidden', items.length > 0);
+        items.forEach((s) => {
+          const li = document.createElement('li');
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'w-full text-left py-6 flex flex-wrap items-baseline justify-between gap-2 hover:opacity-70 transition-opacity';
+          const name = document.createElement('span');
+          name.className = 'text-xl font-semibold';
+          name.textContent = s.client;
+          const date = document.createElement('span');
+          date.className = 'text-sm text-on-surface-muted';
+          date.textContent = formatDate(s.date);
+          b.append(name, date);
+          b.addEventListener('click', () => openDetail(s));
+          li.append(b);
+          list.append(li);
+        });
+      } catch (err) {
+        console.error(err);
+        $('count').textContent = '';
+        $('list-error').textContent = 'Não foi possível carregar as respostas. Confira se este e-mail está nas regras do Firestore.';
+        $('list-error').classList.remove('hidden');
+      }
+    };
+    $('refresh').addEventListener('click', loadList);
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) return show('login');
+      const email = (user.email ?? '').toLowerCase();
+      if (adminEmails.length && !adminEmails.includes(email)) {
+        $('denied-email').textContent = user.email ?? '';
+        return show('denied');
+      }
+      $('user-email').textContent = user.email ?? '';
+      show('list');
+      loadList();
+    });
+  }
+
+  main();
+</script>

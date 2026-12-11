@@ -1,0 +1,403 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+
+const clientName = 'FS Consulting — Fernando Stucchi';
+
+type Question = {
+  name: string;
+  label: string;
+  hint?: string;
+  type: 'text' | 'textarea' | 'radio' | 'checkbox';
+  options?: string[];
+  required?: boolean;
+  max?: number;
+};
+
+type Section = {
+  title: string;
+  description: string;
+  questions: Question[];
+};
+
+const sections: Section[] = [
+  {
+    title: 'A FS Consulting',
+    description: 'A essência da empresa e o que a diferencia.',
+    questions: [
+      { name: 'uma_frase', label: 'Se um CEO perguntasse "o que a FS faz?", como você responderia em uma frase?', type: 'textarea', required: true },
+      { name: 'diferencial', label: 'Por que um cliente escolhe a FS em vez de contratar um CFO ou uma outra consultoria?', type: 'textarea', required: true },
+      { name: 'cases', label: 'Conte 1 ou 2 casos que mostram bem o trabalho da FS.', hint: 'Pode ser sem nomes: situação inicial → o que foi feito → resultado.', type: 'textarea', required: true },
+    ],
+  },
+  {
+    title: 'Cliente ideal',
+    description: 'Para quem a FS fala e em que momento ela entra.',
+    questions: [
+      {
+        name: 'decisor',
+        label: 'Quem decide a contratação da FS?',
+        type: 'checkbox',
+        options: ['CEO', 'Fundador / sócio', 'Investidor / private equity', 'Conselho', 'Family office'],
+        required: true,
+      },
+      {
+        name: 'momentos',
+        label: 'Em que momentos as empresas costumam procurar a FS?',
+        type: 'checkbox',
+        options: ['Crescimento acelerado', 'Profissionalização da gestão', 'Captação / funding', 'M&A ou integração', 'Sucessão familiar', 'Reestruturação / caixa apertado', 'Governança / conselho'],
+        required: true,
+      },
+      { name: 'dores', label: 'Quais frases você mais ouve do empresário antes de contratar a FS?', hint: 'Ex.: "Eu faturo bem, mas não sobra caixa."', type: 'textarea', required: true },
+    ],
+  },
+  {
+    title: 'Conteúdo',
+    description: 'O que a página da FS no LinkedIn deve comunicar.',
+    questions: [
+      {
+        name: 'servicos_prioritarios',
+        label: 'Quais serviços devem ganhar mais destaque?',
+        type: 'checkbox',
+        options: ['CFO as a Service', 'Estratégia financeira e decisão', 'Fluxo de caixa e alocação de capital', 'Estrutura de capital e funding', 'Governança e Conselho Consultivo', 'M&A e integração'],
+        required: true,
+      },
+      { name: 'temas', label: 'Quais temas e opiniões a FS quer defender no mercado?', hint: 'Ex.: "O problema não é o fundador estar próximo da operação. É a empresa depender dele para funcionar."', type: 'textarea', required: true },
+      {
+        name: 'tom',
+        label: 'Qual tom de voz combina mais com a FS?',
+        type: 'radio',
+        options: ['Executivo e analítico', 'Consultivo e próximo', 'Didático', 'Direto e provocador'],
+        required: true,
+      },
+    ],
+  },
+  {
+    title: 'Logo',
+    description: 'A identidade visual da FS Consulting.',
+    questions: [
+      {
+        name: 'sensacoes',
+        label: 'O que a marca deve transmitir à primeira vista?',
+        hint: 'Escolha até 3.',
+        type: 'checkbox',
+        max: 3,
+        options: ['Solidez', 'Sofisticação', 'Confiança', 'Precisão', 'Modernidade', 'Discrição', 'Visão estratégica'],
+        required: true,
+      },
+      { name: 'referencias_visuais', label: 'Cores que você gosta ou quer evitar, e marcas que admira visualmente', type: 'textarea' },
+    ],
+  },
+  {
+    title: 'Site',
+    description: 'A presença da FS fora do LinkedIn.',
+    questions: [
+      {
+        name: 'materiais',
+        label: 'Quais materiais você já tem e pode enviar?',
+        type: 'checkbox',
+        options: ['Apresentação institucional', 'Fotos profissionais', 'Depoimentos de clientes', 'Domínio registrado'],
+      },
+      { name: 'sites_referencia', label: 'Algum site que você gosta como referência?', type: 'text' },
+    ],
+  },
+  {
+    title: 'Para fechar',
+    description: 'Prazos e o que mais eu deveria saber.',
+    questions: [
+      { name: 'observacoes', label: 'Existe algum prazo importante ou algo mais que eu deveria saber?', type: 'textarea' },
+    ],
+  },
+];
+
+const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
+---
+
+<Layout noindex>
+  <Header showActions={false} />
+
+  <main class="bg-surface text-on-surface transition-theme">
+    <!-- Intro -->
+    <section class="min-h-[70vh] flex flex-col justify-center items-center relative pt-28 pb-16 px-6 text-center">
+      <p class="text-sm tracking-[0.3em] uppercase text-on-surface-muted mb-6">Onboarding · Conteúdo, logo e site</p>
+      <h1 class="text-5xl md:text-7xl lg:text-8xl font-bold tracking-wider leading-none">
+        <div class="mb-4">FS</div>
+        <div>CONSULTING</div>
+      </h1>
+      <p class="text-lg lg:text-xl text-on-surface-variant mt-10 max-w-xl leading-relaxed">
+        Fernando, essas perguntas me ajudam a entender o posicionamento da FS, para quem ela fala
+        e como deve se apresentar no LinkedIn, na logo e no site.
+        Responda com calma e com as suas palavras. Não existe resposta certa.
+      </p>
+      <p class="text-sm text-on-surface-muted mt-6">
+        {sections.length} etapas · {totalQuestions} perguntas · cerca de 10 minutos · as respostas ficam salvas se você parar no meio
+      </p>
+      <a
+        href="#formulario"
+        class="inline-block mt-10 bg-accent text-on-accent px-8 py-4 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme duration-200"
+      >
+        COMEÇAR
+      </a>
+    </section>
+
+    <!-- Form -->
+    <section id="formulario" class="px-6 pb-24 scroll-mt-24">
+      <form id="onboarding-form" class="max-w-3xl mx-auto" data-client={clientName} novalidate>
+        {sections.map((section, sIndex) => (
+          <fieldset class="border-0 border-t border-subtle pt-12 pb-4 mb-8 min-w-0" aria-label={section.title}>
+            <div class="mb-10">
+              <span class="text-sm text-on-surface-muted tracking-widest">
+                {String(sIndex + 1).padStart(2, '0')} / {String(sections.length).padStart(2, '0')}
+              </span>
+              <h2 class="text-3xl lg:text-5xl font-bold tracking-tight mt-2 uppercase">{section.title}</h2>
+              <p class="text-on-surface-variant mt-3">{section.description}</p>
+            </div>
+
+            <div class="space-y-10">
+              {section.questions.map((q) => (
+                <div class="question" data-name={q.name} data-required={q.required ? 'true' : undefined} data-max={q.max}>
+                  <label for={q.type === 'text' || q.type === 'textarea' ? q.name : undefined} class="block text-lg lg:text-xl font-semibold mb-1">
+                    {q.label}
+                    {q.required && <span class="text-on-surface-muted font-normal"> *</span>}
+                  </label>
+                  {q.hint && <p class="text-sm text-on-surface-muted mb-3">{q.hint}</p>}
+
+                  {q.type === 'text' && (
+                    <input
+                      id={q.name}
+                      name={q.name}
+                      type="text"
+                      required={q.required}
+                      class="field w-full bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none transition-theme"
+                      placeholder="Sua resposta"
+                    />
+                  )}
+
+                  {q.type === 'textarea' && (
+                    <textarea
+                      id={q.name}
+                      name={q.name}
+                      rows="3"
+                      required={q.required}
+                      class="field w-full bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none resize-y transition-theme"
+                      placeholder="Sua resposta"
+                    ></textarea>
+                  )}
+
+                  {(q.type === 'radio' || q.type === 'checkbox') && (
+                    <div class="flex flex-wrap gap-3 mt-3" role={q.type === 'radio' ? 'radiogroup' : 'group'}>
+                      {q.options!.map((opt) => (
+                        <label class="option cursor-pointer">
+                          <input type={q.type} name={q.name} value={opt} class="sr-only peer" />
+                          <span class="chip inline-block border border-subtle rounded-full px-5 py-2 text-sm text-on-surface-variant transition-theme select-none">
+                            {opt}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  <p class="error hidden text-sm text-red-400 mt-2">Essa pergunta é obrigatória.</p>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+
+        <div class="border-t border-subtle pt-12 flex flex-col items-start gap-4">
+          <p id="form-status" class="text-on-surface-variant hidden"></p>
+          <button
+            type="submit"
+            class="bg-accent text-on-accent px-10 py-4 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme duration-200 disabled:opacity-50"
+          >
+            ENVIAR RESPOSTAS
+          </button>
+        </div>
+      </form>
+
+      <!-- Success -->
+      <div id="onboarding-success" class="hidden max-w-3xl mx-auto text-center py-24">
+        <h2 class="text-5xl lg:text-7xl font-bold tracking-tight mb-8">OBRIGADA,<br />FERNANDO</h2>
+        <p class="text-lg lg:text-xl text-on-surface-variant leading-relaxed max-w-xl mx-auto">
+          Recebi suas respostas. Vou analisar tudo com cuidado e volto em breve com os próximos passos.
+        </p>
+        <div id="answers-fallback" class="hidden mt-12 text-left">
+          <p class="text-sm text-on-surface-muted mb-4">Cópia das suas respostas:</p>
+          <pre id="answers-text" class="whitespace-pre-wrap bg-surface-variant text-on-surface p-6 rounded-lg text-sm max-h-96 overflow-auto"></pre>
+          <div class="flex flex-wrap gap-3 mt-6">
+            <button id="copy-answers" type="button" class="bg-accent text-on-accent px-6 py-3 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme">COPIAR</button>
+            <button id="download-answers" type="button" class="border border-subtle text-on-surface px-6 py-3 rounded-full font-semibold text-sm tracking-wide uppercase transition-theme">BAIXAR .TXT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pb-8 text-center">
+      <p class="text-on-surface-muted text-sm">2025, Todos direitos reservados, Sarah Filgueira.</p>
+    </footer>
+  </main>
+</Layout>
+
+<script>
+  import { getFirebaseApp, isFirebaseConfigured, ONBOARDINGS_COLLECTION } from '../lib/firebase';
+
+  const STORAGE_KEY = 'onboarding-fernando-stucchi';
+  const form = document.getElementById('onboarding-form') as HTMLFormElement | null;
+
+  if (form) {
+    const status = document.getElementById('form-status')!;
+    const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+    const questions = Array.from(form.querySelectorAll<HTMLElement>('.question'));
+
+    const getValue = (name: string): string => {
+      const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+      const first = fields[0];
+      if (!first) return '';
+      if (first instanceof HTMLInputElement && (first.type === 'checkbox' || first.type === 'radio')) {
+        return Array.from(fields as NodeListOf<HTMLInputElement>).filter((f) => f.checked).map((f) => f.value).join(', ');
+      }
+      return first.value.trim();
+    };
+
+    const collect = () =>
+      questions.map((q) => ({
+        name: q.dataset.name!,
+        label: q.querySelector('label')!.childNodes[0].textContent!.trim(),
+        value: getValue(q.dataset.name!),
+      }));
+
+    // Restaura rascunho salvo
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Record<string, string>;
+      for (const [name, value] of Object.entries(saved)) {
+        const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+        fields.forEach((f) => {
+          if (f instanceof HTMLInputElement && (f.type === 'checkbox' || f.type === 'radio')) {
+            f.checked = value.split(', ').includes(f.value);
+          } else {
+            f.value = value;
+          }
+        });
+      }
+    } catch {}
+
+    const saveDraft = () => {
+      try {
+        const data: Record<string, string> = {};
+        collect().forEach((a) => (data[a.name] = a.value));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {}
+    };
+
+    form.addEventListener('change', (e) => {
+      const input = e.target as HTMLInputElement;
+      const q = input.closest<HTMLElement>('.question');
+      const max = Number(q?.dataset.max);
+      if (!q || !max || input.type !== 'checkbox' || !input.checked) return;
+      if (q.querySelectorAll('input:checked').length > max) {
+        input.checked = false;
+        saveDraft();
+      }
+    });
+
+    form.addEventListener('input', (e) => {
+      saveDraft();
+      const q = (e.target as HTMLElement).closest('.question');
+      q?.querySelector('.error')?.classList.add('hidden');
+    });
+
+    const validate = () => {
+      let firstInvalid: HTMLElement | null = null;
+      questions.forEach((q) => {
+        const error = q.querySelector('.error')!;
+        const invalid = q.dataset.required === 'true' && !getValue(q.dataset.name!);
+        error.classList.toggle('hidden', !invalid);
+        if (invalid && !firstInvalid) firstInvalid = q;
+      });
+      if (firstInvalid) (firstInvalid as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return !firstInvalid;
+    };
+
+    const toText = (answers: ReturnType<typeof collect>) =>
+      `Onboarding — ${form.dataset.client}\n\n` +
+      answers.map((a) => `${a.label}\n${a.value || '—'}`).join('\n\n');
+
+    const showSuccess = (answers: ReturnType<typeof collect>, showFallback: boolean) => {
+      form.classList.add('hidden');
+      const success = document.getElementById('onboarding-success')!;
+      success.classList.remove('hidden');
+      if (showFallback) {
+        const text = toText(answers);
+        document.getElementById('answers-fallback')!.classList.remove('hidden');
+        document.getElementById('answers-text')!.textContent = text;
+        document.getElementById('copy-answers')!.addEventListener('click', async (e) => {
+          await navigator.clipboard.writeText(text);
+          (e.target as HTMLButtonElement).textContent = 'COPIADO!';
+        });
+        document.getElementById('download-answers')!.addEventListener('click', () => {
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'onboarding-fs-consulting.txt';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+      }
+      success.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validate()) return;
+
+      const answers = collect();
+
+      // Sem Firebase configurado (.env vazio), mostra as respostas para copiar/baixar.
+      if (!isFirebaseConfigured) {
+        showSuccess(answers, true);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      status.classList.add('hidden');
+      try {
+        const { getFirestore, collection, addDoc, serverTimestamp } = await import('firebase/firestore');
+        await addDoc(collection(getFirestore(getFirebaseApp()), ONBOARDINGS_COLLECTION), {
+          slug: STORAGE_KEY,
+          client: form.dataset.client!,
+          answers,
+          createdAt: serverTimestamp(),
+        });
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        showSuccess(answers, false);
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'Não foi possível enviar agora. Suas respostas estão salvas neste navegador — tente novamente em instantes.';
+        status.classList.remove('hidden');
+        submitBtn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .field:focus {
+    border-color: rgb(var(--color-border));
+  }
+
+  .option:hover .chip {
+    border-color: rgb(var(--color-border));
+  }
+
+  .option input:checked + .chip {
+    background-color: rgb(var(--color-accent));
+    color: rgb(var(--color-on-accent));
+    border-color: rgb(var(--color-accent));
+  }
+
+  .option input:focus-visible + .chip {
+    outline: 2px solid rgb(var(--color-border));
+    outline-offset: 2px;
+  }
+</style>

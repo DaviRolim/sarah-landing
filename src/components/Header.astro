@@ -1,4 +1,9 @@
 ---
+interface Props {
+  showActions?: boolean;
+}
+
+const { showActions = true } = Astro.props;
 ---
 
 <header class="fixed top-0 left-0 right-0 z-50 bg-surface px-6 py-4 transition-theme">
@@ -27,19 +32,23 @@
         </div>
       </div>
 
-      <!-- CTA Button -->
-      <button class="bg-accent text-on-accent px-6 py-2 rounded-full font-semibold tracking-wide hover-primary transition-theme">
-        ENTRE EM CONTATO
-      </button>
+      {showActions && (
+        <>
+          <!-- CTA Button -->
+          <button class="bg-accent text-on-accent px-6 py-2 rounded-full font-semibold tracking-wide hover-primary transition-theme">
+            ENTRE EM CONTATO
+          </button>
 
-      <!-- Hamburger Menu -->
-      <button class="text-on-surface p-2">
-        <div class="space-y-1">
-          <div class="w-6 h-0.5 bg-on-surface"></div>
-          <div class="w-6 h-0.5 bg-on-surface"></div>
-          <div class="w-6 h-0.5 bg-on-surface"></div>
-        </div>
-      </button>
+          <!-- Hamburger Menu -->
+          <button class="text-on-surface p-2">
+            <div class="space-y-1">
+              <div class="w-6 h-0.5 bg-on-surface"></div>
+              <div class="w-6 h-0.5 bg-on-surface"></div>
+              <div class="w-6 h-0.5 bg-on-surface"></div>
+            </div>
+          </button>
+        </>
+      )}
     </div>
   </div>
 </header>

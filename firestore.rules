@@ -1,0 +1,34 @@
+rules_version = '2';
+
+// Cole este conteúdo em Firebase Console → Firestore Database → Regras → Publicar.
+// A lista em isAdmin() define quem acessa o /admin
+// (mantenha igual a PUBLIC_ADMIN_EMAILS no .env / Vercel).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['sarahpriscilafilgueira@gmail.com'];
+    }
+
+    match /onboardings/{id} {
+      // Qualquer visitante pode ENVIAR um formulário, desde que no formato esperado.
+      allow create: if request.resource.data.keys().hasOnly(['slug', 'client', 'answers', 'createdAt'])
+        && request.resource.data.slug is string && request.resource.data.slug.size() <= 100
+        && request.resource.data.client is string && request.resource.data.client.size() <= 200
+        && request.resource.data.answers is list && request.resource.data.answers.size() <= 100
+        && request.resource.data.createdAt == request.time;
+
+      // Só o admin pode LER e APAGAR. Ninguém edita respostas enviadas.
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
+    // Todo o resto fica fechado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
