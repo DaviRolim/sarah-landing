@@ -11,18 +11,37 @@ import Philosophy from '../components/Philosophy.astro';
 import Motivation from '../components/Motivation.astro';
 import Portfolio from '../components/Portfolio.astro';
 import Contact from '../components/Contact.astro';
+
+// A home ainda não está na versão final: em produção aparece só a página provisória.
+// Para publicar a home, troque para `true`.
+const HOME_PUBLICADA = false;
+const mostrarHome = HOME_PUBLICADA || import.meta.env.DEV;
 ---
 
-<Layout>
-	<Header />
-	<Hero />
-	<Profile />
-	<About />
-	<Services />
-	<Differentials />
-	<Methodology />
-	<Philosophy />
-	<Motivation />
-	<Portfolio />
-	<Contact />
+<Layout noindex={!mostrarHome}>
+	{
+		mostrarHome ? (
+			<>
+				<Header />
+				<Hero />
+				<Profile />
+				<About />
+				<Services />
+				<Differentials />
+				<Methodology />
+				<Philosophy />
+				<Motivation />
+				<Portfolio />
+				<Contact />
+			</>
+		) : (
+			<>
+				<Header showActions={false} />
+				<main class="min-h-screen flex flex-col items-center justify-center text-center px-6">
+					<h1 class="text-4xl md:text-6xl font-bold tracking-wider">SARAH FILGUEIRA</h1>
+					<p class="mt-6 text-lg">Site novo em breve.</p>
+				</main>
+			</>
+		)
+	}
 </Layout>
