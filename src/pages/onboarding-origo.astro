@@ -1,0 +1,462 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+
+const clientName = 'Origo — Luciana Braga';
+
+type Question = {
+  name: string;
+  label: string;
+  hint?: string;
+  type: 'text' | 'textarea' | 'radio' | 'checkbox';
+  options?: string[];
+  required?: boolean;
+  max?: number;
+  /** Adiciona a opção "Outro", que abre uma linha para escrever. */
+  other?: boolean;
+};
+
+type Section = {
+  title: string;
+  description: string;
+  questions: Question[];
+};
+
+const sections: Section[] = [
+  {
+    title: 'A Origo',
+    description: 'A essência da empresa e o que a diferencia.',
+    questions: [
+      { name: 'uma_frase', label: 'Se um CEO perguntar "a Origo é consultoria de quê?", como você responde em uma frase?', hint: 'Tente incluir a palavra que melhor define a Origo: gestão, processos, pessoas, finanças, estratégia…', type: 'textarea', required: true },
+      { name: 'diferencial', label: 'Por que um cliente escolheria a Origo em vez de uma consultoria maior — ou de resolver internamente?', type: 'textarea', required: true },
+      { name: 'cases', label: 'Descreva 1 ou 2 casos: qual era a situação, o que você fez e o que mudou.', hint: 'Pode omitir nomes.', type: 'textarea', required: true },
+    ],
+  },
+  {
+    title: 'Cliente ideal',
+    description: 'Para quem a Origo fala e em que momento ela entra.',
+    questions: [
+      {
+        name: 'decisor',
+        label: 'Quem decide a contratação da Origo?',
+        hint: 'Pode marcar mais de uma.',
+        type: 'checkbox',
+        options: ['CEO ou fundador', 'Sócio', 'Diretor financeiro ou COO', 'Diretor de RH/Gente', 'Conselho / family office'],
+      },
+      {
+        name: 'momentos',
+        label: 'Em que momentos as empresas procuram a Origo?',
+        hint: 'Pode marcar mais de uma.',
+        type: 'checkbox',
+        options: ['Crescimento acelerado', 'Profissionalização da gestão', 'Fusão, aquisição ou integração', 'Custo fora de controle', 'Retrabalho e processos quebrados', 'Conflito entre áreas', 'Sucessão', 'Reestruturação'],
+        other: true,
+      },
+      { name: 'dores', label: 'Que frases o empresário costuma dizer antes de contratar você?', hint: 'Ex.: "Meu time é bom, mas nada anda", "Ninguém sabe me dizer de onde vem esse custo".', type: 'textarea', required: true },
+    ],
+  },
+  {
+    title: 'Conteúdo do seu perfil pessoal',
+    description: 'O que você, Luciana, quer comunicar no LinkedIn.',
+    questions: [
+      { name: 'teses', label: 'Quais teses você quer defender no mercado?', type: 'textarea', required: true },
+      { name: 'associacao', label: 'Daqui a um ano, você quer que as pessoas associem seu nome a quê?', hint: 'Complete: "A Luciana é a pessoa que ______."', type: 'textarea', required: true },
+      { name: 'primeiros_30_segundos', label: 'Quem cai no seu perfil e não te conhece: o que essa pessoa precisa entender nos primeiros 30 segundos?', type: 'textarea', required: true },
+      {
+        name: 'tom_pessoal',
+        label: 'Qual tom de voz combina com VOCÊ? (pode marcar mais de uma opção)',
+        type: 'checkbox',
+        options: ['Humano e próximo', 'Consultivo', 'Didático', 'Executivo e analítico', 'Direto e provocador'],
+      },
+      { name: 'posts_referencia', label: 'Mande dois ou três posts de outras pessoas no LinkedIn que você gostaria de ter escrito, e diga o que gostou em cada um.', type: 'textarea' },
+    ],
+  },
+  {
+    title: 'Conteúdo da página da Origo',
+    description: 'O que a página da empresa deve comunicar no LinkedIn.',
+    questions: [
+      {
+        name: 'frentes_prioritarias',
+        label: 'Quais frentes devem ganhar destaque na página da empresa?',
+        hint: 'Pode marcar mais de uma.',
+        type: 'checkbox',
+        options: ['Diagnóstico organizacional', 'Desenho e implantação de processos', 'Governança e acompanhamento', 'Integração entre áreas', 'Tributário e recuperação de créditos', 'Liderança e times', 'Sistemas e automação'],
+        other: true,
+      },
+      {
+        name: 'tom_origo',
+        label: 'Qual tom de voz combina com a ORIGO?',
+        hint: 'Pode ser diferente do seu.',
+        type: 'radio',
+        options: ['A mesma voz do meu perfil', 'Mais formal e institucional', 'Mais técnico', 'Mais acolhedor'],
+      },
+    ],
+  },
+  {
+    title: 'Site e prova',
+    description: 'O que já existe e o que pode ser mostrado.',
+    questions: [
+      {
+        name: 'materiais',
+        label: 'Que materiais você já tem e pode enviar?',
+        hint: 'Pode marcar mais de um.',
+        type: 'checkbox',
+        options: ['Material de método e diferenciais', 'Apresentação institucional', 'Fotos profissionais', 'Depoimentos de clientes', 'Logo, slogan e paleta', 'Domínio registrado'],
+      },
+      { name: 'sites_referencia', label: 'Algum site que você gosta como referência?', type: 'text' },
+    ],
+  },
+  {
+    title: 'Para fechar',
+    description: 'O calendário que o conteúdo precisa acompanhar.',
+    questions: [
+      { name: 'prazos', label: 'Prazos, eventos ou lançamentos nos próximos meses que o conteúdo deve acompanhar?', type: 'textarea' },
+    ],
+  },
+];
+
+const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
+---
+
+<Layout noindex>
+  <Header showActions={false} />
+
+  <main class="bg-surface text-on-surface transition-theme">
+    <!-- Intro -->
+    <section class="min-h-[70vh] flex flex-col justify-center items-center relative pt-28 pb-16 px-6 text-center">
+      <p class="text-sm tracking-[0.3em] uppercase text-on-surface-muted mb-6">Onboarding · Conteúdo e site</p>
+      <h1 class="text-5xl md:text-7xl lg:text-8xl font-bold tracking-wider leading-none">
+        ORIGO
+      </h1>
+      <p class="text-lg lg:text-xl text-on-surface-variant mt-10 max-w-xl leading-relaxed">
+        Luciana, essas perguntas me ajudam a entender o posicionamento da Origo, para quem ela fala
+        e como você e a empresa devem se apresentar no LinkedIn e no site.
+        Responda com calma e com as suas palavras. Não existe resposta certa.
+      </p>
+      <p class="text-sm text-on-surface-muted mt-6">
+        {sections.length} etapas · {totalQuestions} perguntas · cerca de 15 minutos · as respostas ficam salvas se você parar no meio
+      </p>
+      <a
+        href="#formulario"
+        class="inline-block mt-10 bg-accent text-on-accent px-8 py-4 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme duration-200"
+      >
+        COMEÇAR
+      </a>
+    </section>
+
+    <!-- Form -->
+    <section id="formulario" class="px-6 pb-24 scroll-mt-24">
+      <form id="onboarding-form" class="max-w-3xl mx-auto" data-client={clientName} novalidate>
+        {sections.map((section, sIndex) => (
+          <fieldset class="border-0 border-t border-subtle pt-12 pb-4 mb-8 min-w-0" aria-label={section.title}>
+            <div class="mb-10">
+              <span class="text-sm text-on-surface-muted tracking-widest">
+                {String(sIndex + 1).padStart(2, '0')} / {String(sections.length).padStart(2, '0')}
+              </span>
+              <h2 class="text-3xl lg:text-5xl font-bold tracking-tight mt-2 uppercase">{section.title}</h2>
+              <p class="text-on-surface-variant mt-3">{section.description}</p>
+            </div>
+
+            <div class="space-y-10">
+              {section.questions.map((q) => (
+                <div class="question" data-name={q.name} data-required={q.required ? 'true' : undefined} data-max={q.max}>
+                  <label for={q.type === 'text' || q.type === 'textarea' ? q.name : undefined} class="block text-lg lg:text-xl font-semibold mb-1">
+                    {q.label}
+                    {q.required && <span class="text-on-surface-muted font-normal"> *</span>}
+                  </label>
+                  {q.hint && <p class="text-sm text-on-surface-muted mb-3">{q.hint}</p>}
+
+                  {q.type === 'text' && (
+                    <input
+                      id={q.name}
+                      name={q.name}
+                      type="text"
+                      required={q.required}
+                      class="field w-full bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none transition-theme"
+                      placeholder="Sua resposta"
+                    />
+                  )}
+
+                  {q.type === 'textarea' && (
+                    <textarea
+                      id={q.name}
+                      name={q.name}
+                      rows="3"
+                      required={q.required}
+                      class="field w-full bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none resize-y transition-theme"
+                      placeholder="Sua resposta"
+                    ></textarea>
+                  )}
+
+                  {(q.type === 'radio' || q.type === 'checkbox') && (
+                    <div class="flex flex-wrap gap-3 mt-3" role={q.type === 'radio' ? 'radiogroup' : 'group'}>
+                      {q.options!.map((opt) => (
+                        <label class="option cursor-pointer">
+                          <input type={q.type} name={q.name} value={opt} class="sr-only peer" />
+                          <span class="chip inline-block border border-subtle rounded-full px-5 py-2 text-sm text-on-surface-variant transition-theme select-none">
+                            {opt}
+                          </span>
+                        </label>
+                      ))}
+                      {q.other && (
+                        <label class="option cursor-pointer">
+                          <input type={q.type} name={q.name} value="Outro" class="sr-only peer" data-other-toggle />
+                          <span class="chip inline-block border border-subtle rounded-full px-5 py-2 text-sm text-on-surface-variant transition-theme select-none">
+                            Outro
+                          </span>
+                        </label>
+                      )}
+                    </div>
+                  )}
+
+                  {q.other && (
+                    <input
+                      type="text"
+                      data-other-text
+                      maxlength="300"
+                      aria-label={`${q.label} Outro: qual?`}
+                      class="field hidden w-full mt-4 bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none transition-theme"
+                      placeholder="Qual?"
+                    />
+                  )}
+
+                  <p class="error hidden text-sm text-red-400 mt-2">Essa pergunta é obrigatória.</p>
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+
+        <div class="border-t border-subtle pt-12 flex flex-col items-start gap-4">
+          <p id="form-status" class="text-on-surface-variant hidden"></p>
+          <button
+            type="submit"
+            class="bg-accent text-on-accent px-10 py-4 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme duration-200 disabled:opacity-50"
+          >
+            ENVIAR RESPOSTAS
+          </button>
+        </div>
+      </form>
+
+      <!-- Success -->
+      <div id="onboarding-success" class="hidden max-w-3xl mx-auto text-center py-24">
+        <h2 class="text-5xl lg:text-7xl font-bold tracking-tight mb-8">OBRIGADA,<br />LUCIANA</h2>
+        <p class="text-lg lg:text-xl text-on-surface-variant leading-relaxed max-w-xl mx-auto">
+          Recebi suas respostas. Vou analisar tudo com cuidado e volto em breve com os próximos passos.
+        </p>
+        <div id="answers-fallback" class="hidden mt-12 text-left">
+          <p class="text-sm text-on-surface-muted mb-4">Cópia das suas respostas:</p>
+          <pre id="answers-text" class="whitespace-pre-wrap bg-surface-variant text-on-surface p-6 rounded-lg text-sm max-h-96 overflow-auto"></pre>
+          <div class="flex flex-wrap gap-3 mt-6">
+            <button id="copy-answers" type="button" class="bg-accent text-on-accent px-6 py-3 rounded-full font-semibold text-sm tracking-wide uppercase hover-primary transition-theme">COPIAR</button>
+            <button id="download-answers" type="button" class="border border-subtle text-on-surface px-6 py-3 rounded-full font-semibold text-sm tracking-wide uppercase transition-theme">BAIXAR .TXT</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="pb-8 text-center">
+      <p class="text-on-surface-muted text-sm">2026, Todos direitos reservados, Sarah Filgueira.</p>
+    </footer>
+  </main>
+</Layout>
+
+<script>
+  import { getFirebaseApp, isFirebaseConfigured, ONBOARDINGS_COLLECTION } from '../lib/firebase';
+
+  const STORAGE_KEY = 'onboarding-origo';
+  // Ponto e vírgula porque algumas opções têm vírgula no próprio texto.
+  const SEPARATOR = '; ';
+  const form = document.getElementById('onboarding-form') as HTMLFormElement | null;
+
+  if (form) {
+    const status = document.getElementById('form-status')!;
+    const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+
+    const questions = Array.from(form.querySelectorAll<HTMLElement>('.question'));
+
+    // Opção "Outro": a linha de texto só aparece (e só conta) quando ela está marcada.
+    const otherOf = (q: Element | null | undefined) => {
+      const toggle = q?.querySelector<HTMLInputElement>('[data-other-toggle]');
+      const text = q?.querySelector<HTMLInputElement>('[data-other-text]');
+      return toggle && text ? { toggle, text } : null;
+    };
+    const syncOther = (q: Element | null | undefined) => {
+      const other = otherOf(q);
+      other?.text.classList.toggle('hidden', !other.toggle.checked);
+    };
+
+    const getValue = (name: string): string => {
+      const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+      const first = fields[0];
+      if (!first) return '';
+      if (first instanceof HTMLInputElement && (first.type === 'checkbox' || first.type === 'radio')) {
+        return Array.from(fields as NodeListOf<HTMLInputElement>)
+          .filter((f) => f.checked)
+          .map((f) => {
+            const text = f.matches('[data-other-toggle]') && otherOf(f.closest('.question'))?.text.value.trim();
+            return text ? `${f.value}: ${text}` : f.value;
+          })
+          .join(SEPARATOR);
+      }
+      return first.value.trim();
+    };
+
+    const collect = () =>
+      questions.map((q) => ({
+        name: q.dataset.name!,
+        label: q.querySelector('label')!.childNodes[0].textContent!.trim(),
+        value: getValue(q.dataset.name!),
+      }));
+
+    // Restaura rascunho salvo
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as Record<string, string>;
+      for (const [name, value] of Object.entries(saved)) {
+        const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+        fields.forEach((f) => {
+          if (f instanceof HTMLInputElement && (f.type === 'checkbox' || f.type === 'radio')) {
+            f.checked = value.split(SEPARATOR).includes(f.value);
+          } else {
+            f.value = value;
+          }
+        });
+      }
+      questions.forEach((q) => {
+        const other = otherOf(q);
+        if (!other) return;
+        other.text.value = saved[`${q.dataset.name}__outro`] ?? '';
+        other.toggle.checked = saved[`${q.dataset.name}__outro_marcado`] === 'sim';
+        syncOther(q);
+      });
+    } catch {}
+
+    const saveDraft = () => {
+      try {
+        const data: Record<string, string> = {};
+        collect().forEach((a) => (data[a.name] = a.value));
+        questions.forEach((q) => {
+          const other = otherOf(q);
+          if (!other) return;
+          data[`${q.dataset.name}__outro`] = other.text.value;
+          data[`${q.dataset.name}__outro_marcado`] = other.toggle.checked ? 'sim' : '';
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {}
+    };
+
+    form.addEventListener('change', (e) => {
+      const input = e.target as HTMLInputElement;
+      const q = input.closest<HTMLElement>('.question');
+      syncOther(q);
+      if (input.matches('[data-other-toggle]') && input.checked) otherOf(q)?.text.focus();
+      const max = Number(q?.dataset.max);
+      if (!q || !max || input.type !== 'checkbox' || !input.checked) return;
+      if (q.querySelectorAll('input:checked').length > max) {
+        input.checked = false;
+        saveDraft();
+      }
+    });
+
+    form.addEventListener('input', (e) => {
+      saveDraft();
+      const q = (e.target as HTMLElement).closest('.question');
+      q?.querySelector('.error')?.classList.add('hidden');
+    });
+
+    const validate = () => {
+      let firstInvalid: HTMLElement | null = null;
+      questions.forEach((q) => {
+        const error = q.querySelector('.error')!;
+        const other = otherOf(q);
+        const otherEmpty = !!other && other.toggle.checked && !other.text.value.trim();
+        const invalid = otherEmpty || (q.dataset.required === 'true' && !getValue(q.dataset.name!));
+        error.textContent = otherEmpty ? 'Escreva qual é o outro, ou desmarque essa opção.' : 'Essa pergunta é obrigatória.';
+        error.classList.toggle('hidden', !invalid);
+        if (invalid && !firstInvalid) firstInvalid = q;
+      });
+      if (firstInvalid) (firstInvalid as HTMLElement).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return !firstInvalid;
+    };
+
+    const toText = (answers: ReturnType<typeof collect>) =>
+      `Onboarding — ${form.dataset.client}\n\n` +
+      answers.map((a) => `${a.label}\n${a.value || '—'}`).join('\n\n');
+
+    const showSuccess = (answers: ReturnType<typeof collect>, showFallback: boolean) => {
+      form.classList.add('hidden');
+      const success = document.getElementById('onboarding-success')!;
+      success.classList.remove('hidden');
+      if (showFallback) {
+        const text = toText(answers);
+        document.getElementById('answers-fallback')!.classList.remove('hidden');
+        document.getElementById('answers-text')!.textContent = text;
+        document.getElementById('copy-answers')!.addEventListener('click', async (e) => {
+          await navigator.clipboard.writeText(text);
+          (e.target as HTMLButtonElement).textContent = 'COPIADO!';
+        });
+        document.getElementById('download-answers')!.addEventListener('click', () => {
+          const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'onboarding-origo.txt';
+          a.click();
+          URL.revokeObjectURL(a.href);
+        });
+      }
+      success.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validate()) return;
+
+      const answers = collect();
+
+      // Sem Firebase configurado (.env vazio), mostra as respostas para copiar/baixar.
+      if (!isFirebaseConfigured) {
+        showSuccess(answers, true);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      status.classList.add('hidden');
+      try {
+        const { getFirestore, collection, addDoc, serverTimestamp } = await import('firebase/firestore');
+        await addDoc(collection(getFirestore(getFirebaseApp()), ONBOARDINGS_COLLECTION), {
+          slug: STORAGE_KEY,
+          client: form.dataset.client!,
+          answers,
+          createdAt: serverTimestamp(),
+        });
+        try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        showSuccess(answers, false);
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'Não foi possível enviar agora. Suas respostas estão salvas neste navegador — tente novamente em instantes.';
+        status.classList.remove('hidden');
+        submitBtn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .field:focus {
+    border-color: rgb(var(--color-border));
+  }
+
+  .option:hover .chip {
+    border-color: rgb(var(--color-border));
+  }
+
+  .option input:checked + .chip {
+    background-color: rgb(var(--color-accent));
+    color: rgb(var(--color-on-accent));
+    border-color: rgb(var(--color-accent));
+  }
+
+  .option input:focus-visible + .chip {
+    outline: 2px solid rgb(var(--color-border));
+    outline-offset: 2px;
+  }
+</style>
