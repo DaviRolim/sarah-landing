@@ -12,6 +12,8 @@ type Question = {
   options?: string[];
   required?: boolean;
   max?: number;
+  /** Adiciona a opção "Outro", que abre uma linha para escrever. */
+  other?: boolean;
 };
 
 type Section = {
@@ -46,6 +48,7 @@ const sections: Section[] = [
         label: 'Em que momentos as empresas costumam procurar a FS?',
         type: 'checkbox',
         options: ['Crescimento acelerado', 'Profissionalização da gestão', 'Captação / funding', 'M&A ou integração', 'Sucessão familiar', 'Reestruturação / caixa apertado', 'Governança / conselho'],
+        other: true,
         required: true,
       },
       { name: 'dores', label: 'Quais frases você mais ouve do empresário antes de contratar a FS?', hint: 'Ex.: "Eu faturo bem, mas não sobra caixa."', type: 'textarea', required: true },
@@ -194,7 +197,26 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
                           </span>
                         </label>
                       ))}
+                      {q.other && (
+                        <label class="option cursor-pointer">
+                          <input type={q.type} name={q.name} value="Outro" class="sr-only peer" data-other-toggle />
+                          <span class="chip inline-block border border-subtle rounded-full px-5 py-2 text-sm text-on-surface-variant transition-theme select-none">
+                            Outro
+                          </span>
+                        </label>
+                      )}
                     </div>
+                  )}
+
+                  {q.other && (
+                    <input
+                      type="text"
+                      data-other-text
+                      maxlength="300"
+                      aria-label={`${q.label} Outro: qual?`}
+                      class="field hidden w-full mt-4 bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none transition-theme"
+                      placeholder="Qual?"
+                    />
                   )}
 
                   <p class="error hidden text-sm text-red-400 mt-2">Essa pergunta é obrigatória.</p>
@@ -250,12 +272,29 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
 
     const questions = Array.from(form.querySelectorAll<HTMLElement>('.question'));
 
+    // Opção "Outro": a linha de texto só aparece (e só conta) quando ela está marcada.
+    const otherOf = (q: Element | null | undefined) => {
+      const toggle = q?.querySelector<HTMLInputElement>('[data-other-toggle]');
+      const text = q?.querySelector<HTMLInputElement>('[data-other-text]');
+      return toggle && text ? { toggle, text } : null;
+    };
+    const syncOther = (q: Element | null | undefined) => {
+      const other = otherOf(q);
+      other?.text.classList.toggle('hidden', !other.toggle.checked);
+    };
+
     const getValue = (name: string): string => {
       const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
       const first = fields[0];
       if (!first) return '';
       if (first instanceof HTMLInputElement && (first.type === 'checkbox' || first.type === 'radio')) {
-        return Array.from(fields as NodeListOf<HTMLInputElement>).filter((f) => f.checked).map((f) => f.value).join(', ');
+        return Array.from(fields as NodeListOf<HTMLInputElement>)
+          .filter((f) => f.checked)
+          .map((f) => {
+            const text = f.matches('[data-other-toggle]') && otherOf(f.closest('.question'))?.text.value.trim();
+            return text ? `${f.value}: ${text}` : f.value;
+          })
+          .join(', ');
       }
       return first.value.trim();
     };
@@ -280,12 +319,25 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
           }
         });
       }
+      questions.forEach((q) => {
+        const other = otherOf(q);
+        if (!other) return;
+        other.text.value = saved[`${q.dataset.name}__outro`] ?? '';
+        other.toggle.checked = saved[`${q.dataset.name}__outro_marcado`] === 'sim';
+        syncOther(q);
+      });
     } catch {}
 
     const saveDraft = () => {
       try {
         const data: Record<string, string> = {};
         collect().forEach((a) => (data[a.name] = a.value));
+        questions.forEach((q) => {
+          const other = otherOf(q);
+          if (!other) return;
+          data[`${q.dataset.name}__outro`] = other.text.value;
+          data[`${q.dataset.name}__outro_marcado`] = other.toggle.checked ? 'sim' : '';
+        });
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch {}
     };
@@ -293,6 +345,8 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
     form.addEventListener('change', (e) => {
       const input = e.target as HTMLInputElement;
       const q = input.closest<HTMLElement>('.question');
+      syncOther(q);
+      if (input.matches('[data-other-toggle]') && input.checked) otherOf(q)?.text.focus();
       const max = Number(q?.dataset.max);
       if (!q || !max || input.type !== 'checkbox' || !input.checked) return;
       if (q.querySelectorAll('input:checked').length > max) {
@@ -311,7 +365,10 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
       let firstInvalid: HTMLElement | null = null;
       questions.forEach((q) => {
         const error = q.querySelector('.error')!;
-        const invalid = q.dataset.required === 'true' && !getValue(q.dataset.name!);
+        const other = otherOf(q);
+        const otherEmpty = !!other && other.toggle.checked && !other.text.value.trim();
+        const invalid = otherEmpty || (q.dataset.required === 'true' && !getValue(q.dataset.name!));
+        error.textContent = otherEmpty ? 'Escreva qual é o outro, ou desmarque essa opção.' : 'Essa pergunta é obrigatória.';
         error.classList.toggle('hidden', !invalid);
         if (invalid && !firstInvalid) firstInvalid = q;
       });
