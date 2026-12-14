@@ -10,10 +10,15 @@ const { showActions = true } = Astro.props;
   <div class="flex items-center justify-between max-w-7xl mx-auto">
     <!-- Logo -->
     <div class="flex items-center">
-      <img 
-        src="/images/Logo Pessoal Branco.svg" 
-        alt="Sarah Filgueira Logo" 
-        class="h-8 w-auto"
+      <img
+        src="/images/Logo Pessoal Branco.svg"
+        alt="Sarah Filgueira Logo"
+        class="logo-branca h-8 w-auto"
+      />
+      <img
+        src="/images/Logo Pessoal Preto.svg"
+        alt="Sarah Filgueira Logo"
+        class="logo-preta h-8 w-auto"
       />
     </div>
 
@@ -88,5 +93,16 @@ const { showActions = true } = Astro.props;
 <style>
   #theme-toggle:checked + label .dot {
     transform: translateX(1.5rem);
+  }
+
+  /* A classe .dark deixa o fundo branco, então a logo precisa ser a preta */
+  .logo-preta {
+    display: none;
+  }
+  :global(.dark) .logo-branca {
+    display: none;
+  }
+  :global(.dark) .logo-preta {
+    display: block;
   }
 </style>
