@@ -1,3 +1,4 @@
+import type { AudioRef } from './onboarding-audio';
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 
 const config = {
@@ -23,7 +24,7 @@ export function getFirebaseApp(): FirebaseApp {
   return getApps()[0] ?? initializeApp(config);
 }
 
-export type OnboardingAnswer = { name: string; label: string; value: string };
+export type OnboardingAnswer = { name: string; label: string; value: string; audio?: AudioRef };
 
 export type OnboardingSubmission = {
   slug: string;

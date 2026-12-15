@@ -132,6 +132,7 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
         Luciana, essas perguntas me ajudam a entender o posicionamento da Origo, para quem ela fala
         e como você e a empresa devem se apresentar no LinkedIn e no site.
         Responda com calma e com as suas palavras. Não existe resposta certa.
+        Nas perguntas abertas, se preferir falar em vez de escrever, é só gravar um áudio.
       </p>
       <p class="text-sm text-on-surface-muted mt-6">
         {sections.length} etapas · {totalQuestions} perguntas · cerca de 15 minutos · as respostas ficam salvas se você parar no meio
@@ -184,8 +185,29 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
                       rows="3"
                       required={q.required}
                       class="field w-full bg-transparent border-b border-subtle py-3 text-lg text-on-surface placeholder:text-on-surface-muted focus:outline-none resize-y transition-theme"
-                      placeholder="Sua resposta"
+                      placeholder="Escreva aqui ou grave um áudio"
                     ></textarea>
+                  )}
+
+                  {q.type === 'textarea' && (
+                    <div class="audio hidden mt-4" data-audio>
+                      <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" data-audio-record class="audio-btn">
+                          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v4"></path></svg>
+                          Gravar áudio
+                        </button>
+                        <button type="button" data-audio-stop class="audio-btn audio-btn-live hidden">
+                          <span class="rec-dot" aria-hidden="true"></span>
+                          Parar <span data-audio-timer class="tabular-nums">0:00</span>
+                        </button>
+                        <audio data-audio-player controls preload="metadata" class="hidden h-10 max-w-full"></audio>
+                        <span data-audio-length class="hidden text-sm text-on-surface-muted tabular-nums"></span>
+                        <button type="button" data-audio-delete class="hidden text-sm text-on-surface-muted underline underline-offset-4 hover:text-on-surface transition-theme">
+                          Apagar áudio
+                        </button>
+                      </div>
+                      <p data-audio-msg class="hidden text-sm text-on-surface-muted mt-2" aria-live="polite"></p>
+                    </div>
                   )}
 
                   {(q.type === 'radio' || q.type === 'checkbox') && (
@@ -262,7 +284,8 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
 </Layout>
 
 <script>
-  import { getFirebaseApp, isFirebaseConfigured, ONBOARDINGS_COLLECTION } from '../lib/firebase';
+  import { getFirebaseApp, isFirebaseConfigured, ONBOARDINGS_COLLECTION, type OnboardingAnswer } from '../lib/firebase';
+  import { AUDIO_MAX_SECONDS, canRecordAudio, formatDuration, pickAudioMime, uploadAudio } from '../lib/onboarding-audio';
 
   const STORAGE_KEY = 'onboarding-origo';
   // Ponto e vírgula porque algumas opções têm vírgula no próprio texto.
@@ -286,6 +309,151 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
       other?.text.classList.toggle('hidden', !other.toggle.checked);
     };
 
+    // ---------- Áudio: gravar no lugar de escrever, nas perguntas abertas ----------
+    type Recording = { blob: Blob; duration: number };
+    const audios = new Map<string, Recording>();
+    let stopActiveRecording: (() => void) | null = null;
+
+    // Rascunho dos áudios no IndexedDB (o localStorage não guarda arquivos).
+    const audioStore = (() => {
+      let opening: Promise<IDBDatabase> | null = null;
+      const open = () =>
+        (opening ??= new Promise((resolve, reject) => {
+          const req = indexedDB.open('onboarding-audios', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('audios');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        }));
+      const run = async <T,>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>) => {
+        const db = await open();
+        return new Promise<T>((resolve, reject) => {
+          const tx = db.transaction('audios', mode);
+          const req = fn(tx.objectStore('audios'));
+          tx.oncomplete = () => resolve(req.result);
+          tx.onerror = () => reject(tx.error);
+        });
+      };
+      const key = (name: string) => `${STORAGE_KEY}:${name}`;
+      type Stored = { buffer: ArrayBuffer; type: string; duration: number };
+      return {
+        save: async (name: string, rec: Recording) => {
+          const value: Stored = { buffer: await rec.blob.arrayBuffer(), type: rec.blob.type, duration: rec.duration };
+          return run('readwrite', (s) => s.put(value, key(name)));
+        },
+        remove: (name: string) => run('readwrite', (s) => s.delete(key(name))),
+        load: async (name: string): Promise<Recording | null> => {
+          const v = await run<Stored | undefined>('readonly', (s) => s.get(key(name)));
+          return v ? { blob: new Blob([v.buffer], { type: v.type }), duration: v.duration } : null;
+        },
+      };
+    })();
+
+    const setupAudio = (q: HTMLElement) => {
+      const box = q.querySelector<HTMLElement>('[data-audio]');
+      if (!box || !canRecordAudio()) return;
+      const name = q.dataset.name!;
+      const $ = <T extends HTMLElement>(sel: string) => box.querySelector<T>(sel)!;
+      const recordBtn = $('[data-audio-record]');
+      const stopBtn = $('[data-audio-stop]');
+      const timer = $('[data-audio-timer]');
+      const player = $<HTMLAudioElement>('[data-audio-player]');
+      const deleteBtn = $('[data-audio-delete]');
+      const length = $('[data-audio-length]');
+      const msg = $('[data-audio-msg]');
+      let recording = false;
+
+      const say = (text: string) => {
+        msg.textContent = text;
+        msg.classList.toggle('hidden', !text);
+      };
+
+      const render = () => {
+        const rec = audios.get(name);
+        recordBtn.classList.toggle('hidden', recording || !!rec);
+        stopBtn.classList.toggle('hidden', !recording);
+        player.classList.toggle('hidden', recording || !rec);
+        deleteBtn.classList.toggle('hidden', recording || !rec);
+        length.classList.toggle('hidden', recording || !rec);
+        length.textContent = rec ? `Áudio de ${formatDuration(rec.duration)}` : '';
+        if (player.src) URL.revokeObjectURL(player.src);
+        player.removeAttribute('src');
+        if (rec && !recording) player.src = URL.createObjectURL(rec.blob);
+      };
+
+      recordBtn.addEventListener('click', async () => {
+        stopActiveRecording?.();
+        say('');
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch {
+          say('Não consegui acessar o microfone. Libere o microfone para este site no navegador, ou escreva a resposta.');
+          return;
+        }
+        const mimeType = pickAudioMime();
+        const recorder = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 32_000 });
+        const chunks: Blob[] = [];
+        const startedAt = Date.now();
+        const elapsed = () => (Date.now() - startedAt) / 1000;
+        const tick = setInterval(() => {
+          timer.textContent = formatDuration(elapsed());
+          if (elapsed() >= AUDIO_MAX_SECONDS) stop();
+        }, 250);
+        const stop = () => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        };
+
+        recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+        recorder.onstop = async () => {
+          clearInterval(tick);
+          stream.getTracks().forEach((t) => t.stop());
+          recording = false;
+          if (stopActiveRecording === stop) stopActiveRecording = null;
+          const duration = elapsed();
+          const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || 'audio/webm' });
+          if (!blob.size || duration < 1) {
+            say('O áudio ficou vazio. Tente gravar de novo.');
+            render();
+            return;
+          }
+          const rec = { blob, duration };
+          audios.set(name, rec);
+          render();
+          if (duration >= AUDIO_MAX_SECONDS) say(`A gravação para em ${formatDuration(AUDIO_MAX_SECONDS)}. Se quiser completar, escreva o resto no campo acima.`);
+          q.querySelector('.error')?.classList.add('hidden');
+          try { await audioStore.save(name, rec); } catch {}
+        };
+
+        recording = true;
+        stopActiveRecording = stop;
+        timer.textContent = '0:00';
+        recorder.start(1000);
+        render();
+      });
+
+      stopBtn.addEventListener('click', () => stopActiveRecording?.());
+
+      deleteBtn.addEventListener('click', async () => {
+        if (!confirm('Apagar este áudio?')) return;
+        audios.delete(name);
+        say('');
+        render();
+        try { await audioStore.remove(name); } catch {}
+      });
+
+      box.classList.remove('hidden');
+      audioStore
+        .load(name)
+        .then((rec) => {
+          if (rec && !audios.has(name)) {
+            audios.set(name, rec);
+            render();
+          }
+        })
+        .catch(() => {});
+    };
+    questions.forEach(setupAudio);
+
     const getValue = (name: string): string => {
       const fields = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
       const first = fields[0];
@@ -302,7 +470,7 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
       return first.value.trim();
     };
 
-    const collect = () =>
+    const collect = (): OnboardingAnswer[] =>
       questions.map((q) => ({
         name: q.dataset.name!,
         label: q.querySelector('label')!.childNodes[0].textContent!.trim(),
@@ -370,8 +538,10 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
         const error = q.querySelector('.error')!;
         const other = otherOf(q);
         const otherEmpty = !!other && other.toggle.checked && !other.text.value.trim();
-        const invalid = otherEmpty || (q.dataset.required === 'true' && !getValue(q.dataset.name!));
-        error.textContent = otherEmpty ? 'Escreva qual é o outro, ou desmarque essa opção.' : 'Essa pergunta é obrigatória.';
+        const invalid =
+          otherEmpty || (q.dataset.required === 'true' && !getValue(q.dataset.name!) && !audios.has(q.dataset.name!));
+        error.textContent = otherEmpty ? 'Escreva qual é o outro, ou desmarque essa opção.'
+          : q.querySelector('[data-audio]:not(.hidden)') ? 'Essa pergunta é obrigatória. Escreva ou grave um áudio.' : 'Essa pergunta é obrigatória.';
         error.classList.toggle('hidden', !invalid);
         if (invalid && !firstInvalid) firstInvalid = q;
       });
@@ -381,7 +551,13 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
 
     const toText = (answers: ReturnType<typeof collect>) =>
       `Onboarding — ${form.dataset.client}\n\n` +
-      answers.map((a) => `${a.label}\n${a.value || '—'}`).join('\n\n');
+      answers
+        .map((a) => {
+          const audio = audios.get(a.name);
+          const audioLine = audio ? `[Áudio de ${formatDuration(audio.duration)}]` : '';
+          return `${a.label}\n${[a.value, audioLine].filter(Boolean).join('\n') || '—'}`;
+        })
+        .join('\n\n');
 
     const showSuccess = (answers: ReturnType<typeof collect>, showFallback: boolean) => {
       form.classList.add('hidden');
@@ -409,6 +585,11 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (stopActiveRecording) {
+        status.textContent = 'Termine a gravação do áudio antes de enviar.';
+        status.classList.remove('hidden');
+        return;
+      }
       if (!validate()) return;
 
       const answers = collect();
@@ -423,13 +604,23 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
       status.classList.add('hidden');
       try {
         const { getFirestore, collection, addDoc, serverTimestamp } = await import('firebase/firestore');
-        await addDoc(collection(getFirestore(getFirebaseApp()), ONBOARDINGS_COLLECTION), {
+        const db = getFirestore(getFirebaseApp());
+        const withAudio = answers.filter((a) => audios.has(a.name));
+        for (const [i, a] of withAudio.entries()) {
+          status.textContent = `Enviando áudio ${i + 1} de ${withAudio.length}…`;
+          status.classList.remove('hidden');
+          const rec = audios.get(a.name)!;
+          a.audio = await uploadAudio(db, { slug: STORAGE_KEY, question: a.name }, rec.blob, rec.duration);
+        }
+        status.classList.add('hidden');
+        await addDoc(collection(db, ONBOARDINGS_COLLECTION), {
           slug: STORAGE_KEY,
           client: form.dataset.client!,
           answers,
           createdAt: serverTimestamp(),
         });
         try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        withAudio.forEach((a) => audioStore.remove(a.name).catch(() => {}));
         showSuccess(answers, false);
       } catch (err) {
         console.error(err);
@@ -454,6 +645,45 @@ const totalQuestions = sections.reduce((acc, s) => acc + s.questions.length, 0);
     background-color: rgb(var(--color-accent));
     color: rgb(var(--color-on-accent));
     border-color: rgb(var(--color-accent));
+  }
+
+  .audio-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid rgb(var(--color-border-subtle));
+    border-radius: 9999px;
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+    color: rgb(var(--color-on-surface-variant));
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .audio-btn.hidden {
+    display: none;
+  }
+
+  .audio-btn:hover,
+  .audio-btn:focus-visible {
+    border-color: rgb(var(--color-border));
+    color: rgb(var(--color-on-surface));
+  }
+
+  .audio-btn-live {
+    border-color: rgb(248 113 113);
+    color: rgb(var(--color-on-surface));
+  }
+
+  .rec-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: rgb(248 113 113);
+    animation: rec-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes rec-pulse {
+    50% { opacity: 0.3; }
   }
 
   .option input:focus-visible + .chip {

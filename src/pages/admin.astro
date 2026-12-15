@@ -70,6 +70,7 @@ const btnOutline =
 
 <script>
   import { adminEmails, getFirebaseApp, isFirebaseConfigured, ONBOARDINGS_COLLECTION, type OnboardingAnswer } from '../lib/firebase';
+  import { audioExtension, fetchAudio, formatDuration } from '../lib/onboarding-audio';
 
   type Submission = { id: string; slug: string; client: string; answers: OnboardingAnswer[]; date: Date | null };
 
@@ -82,7 +83,12 @@ const btnOutline =
 
   const toText = (s: Submission) =>
     `Onboarding — ${s.client}\n${formatDate(s.date)}\n\n` +
-    s.answers.map((a) => `${a.label}\n${a.value || '—'}`).join('\n\n');
+    s.answers
+      .map((a) => {
+        const audioLine = a.audio ? `[Áudio de ${formatDuration(a.audio.duration)}, ouça no /admin]` : '';
+        return `${a.label}\n${[a.value, audioLine].filter(Boolean).join('\n') || '—'}`;
+      })
+      .join('\n\n');
 
   const slugify = (s: string) =>
     s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -110,6 +116,39 @@ const btnOutline =
     });
     document.querySelectorAll('.logout').forEach((b) => b.addEventListener('click', () => signOut(auth)));
 
+    // Áudio gravado no lugar do texto: busca as partes no Firestore só quando a resposta é aberta.
+    const renderAudio = (s: Submission, a: OnboardingAnswer) => {
+      const ref = a.audio!;
+      const box = document.createElement('div');
+      box.className = 'mt-3 flex flex-wrap items-center gap-4';
+      const info = document.createElement('span');
+      info.className = 'text-sm text-on-surface-muted';
+      info.textContent = `Carregando áudio de ${formatDuration(ref.duration)}…`;
+      box.append(info);
+      fetchAudio(db, ref)
+        .then((blob) => {
+          const url = URL.createObjectURL(blob);
+          const player = document.createElement('audio');
+          player.controls = true;
+          player.preload = 'metadata';
+          player.src = url;
+          player.className = 'h-10 max-w-full';
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${slugify(s.client)}-${a.name}.${audioExtension(ref.mimeType)}`;
+          link.className = 'text-sm underline underline-offset-4';
+          link.textContent = 'Baixar áudio';
+          info.textContent = `Áudio de ${formatDuration(ref.duration)}`;
+          box.prepend(player);
+          box.append(link);
+        })
+        .catch((err) => {
+          console.error(err);
+          info.textContent = 'Não foi possível carregar o áudio. Confira as regras do Firestore (coleção onboarding_audios).';
+        });
+      return box;
+    };
+
     const openDetail = (s: Submission) => {
       current = s;
       $('detail-client').textContent = s.client;
@@ -123,8 +162,9 @@ const btnOutline =
         dt.textContent = a.label;
         const dd = document.createElement('dd');
         dd.className = 'text-on-surface-variant whitespace-pre-wrap leading-relaxed';
-        dd.textContent = a.value || '—';
+        dd.textContent = a.value || (a.audio ? '' : '—');
         wrap.append(dt, dd);
+        if (a.audio) wrap.append(renderAudio(s, a));
         dl.append(wrap);
       });
       $('copy').textContent = 'COPIAR';

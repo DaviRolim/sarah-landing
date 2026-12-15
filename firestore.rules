@@ -26,6 +26,23 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Áudios gravados no formulário, divididos em partes de até ~700 KB (um documento por parte).
+    match /onboarding_audios/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['audioId', 'index', 'total', 'mimeType', 'slug', 'question', 'data', 'createdAt'])
+        && request.resource.data.audioId is string && request.resource.data.audioId.size() <= 40
+        && id == request.resource.data.audioId + '_' + string(request.resource.data.index)
+        && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 20
+        && request.resource.data.index is int && request.resource.data.index >= 0 && request.resource.data.index < request.resource.data.total
+        && request.resource.data.mimeType is string && request.resource.data.mimeType.size() <= 100
+        && request.resource.data.slug is string && request.resource.data.slug.size() <= 100
+        && request.resource.data.question is string && request.resource.data.question.size() <= 100
+        && request.resource.data.data is bytes && request.resource.data.data.size() <= 750000
+        && request.resource.data.createdAt == request.time;
+
+      allow read, delete: if isAdmin();
+      allow update: if false;
+    }
+
     // Todo o resto fica fechado.
     match /{document=**} {
       allow read, write: if false;
